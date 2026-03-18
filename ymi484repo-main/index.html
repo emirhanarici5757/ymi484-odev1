@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cinemology - Eşsiz Film Keşfi</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #f8fafc; --text-color: #0f172a; --text-secondary: #475569;
+            --card-bg: #ffffff; --accent-color: #e11d48; --accent-hover: #be123c;
+            --card-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+            --header-bg: rgba(248, 250, 252, 0.85); --badge-bg: #f1f5f9;
+            --badge-text: #334155; --rating-bg: #fef08a; --rating-color: #ca8a04;
+            --border-color: #e2e8f0;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #0b0f19; --text-color: #f1f5f9; --text-secondary: #94a3b8;
+            --card-bg: #111827; --accent-color: #f43f5e; --accent-hover: #e11d48;
+            --card-shadow: 0 15px 25px -5px rgba(0,0,0,0.5), 0 8px 10px -6px rgba(0,0,0,0.3);
+            --header-bg: rgba(11, 15, 25, 0.85); --badge-bg: #1e293b;
+            --badge-text: #cbd5e1; --rating-bg: #422006; --rating-color: #facc15;
+            --border-color: #1e293b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; transition: background-color 0.4s ease, border-color 0.4s ease; }
+        .noise { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; opacity: 0.04; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E"); }
+        [data-theme="dark"] .noise { opacity: 0.06; }
+        body { font-family: 'Outfit', sans-serif; background-color: var(--bg-color); color: var(--text-color); line-height: 1.6; overflow-x: hidden; }
+        h1, h2, h3, h4, .brand, .btn { font-family: 'Space Grotesk', sans-serif; }
+        
+        header { position: sticky; top: 0; z-index: 100; background: var(--header-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border-color); padding: 1rem 5%; display: flex; align-items: center; justify-content: space-between; }
+        .brand { font-size: 1.8rem; font-weight: 700; color: var(--accent-color); letter-spacing: -0.5px; display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+        .controls { display: flex; align-items: center; gap: 1.5rem; width: 100%; max-width: 500px; justify-content: flex-end; }
+        .search-container { position: relative; flex-grow: 1; max-width: 300px; }
+        .search-input { width: 100%; padding: 0.6rem 1rem 0.6rem 2.5rem; border-radius: 99px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-color); font-family: 'Outfit', sans-serif; outline: none; }
+        .search-input:focus { border-color: var(--accent-color); box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.2); }
+        .search-icon { position: absolute; left: 0.8rem; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; opacity: 0.5; fill: var(--text-color); }
+        .theme-toggle { background: var(--badge-bg); border: none; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text-color); transition: transform 0.3s; }
+        .theme-toggle:hover { transform: scale(1.1); }
+        
+        .filters { padding: 2rem 5%; display: flex; gap: 0.8rem; overflow-x: auto; scrollbar-width: none; }
+        .filters::-webkit-scrollbar { display: none; }
+        .filter-btn { background: var(--badge-bg); color: var(--badge-text); border: 1px solid transparent; padding: 0.5rem 1.2rem; border-radius: 99px; font-family: 'Space Grotesk', sans-serif; font-weight: 500; cursor: pointer; white-space: nowrap; transition: 0.3s; }
+        .filter-btn:hover { opacity: 0.8; transform: translateY(-2px); }
+        .filter-btn.active { background: var(--accent-color); color: white; box-shadow: 0 4px 10px rgba(225, 29, 72, 0.3); }
+
+        main { padding: 0 5% 4rem 5%; min-height: 70vh; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 2.5rem 1.5rem; }
+        
+        .card { background: var(--card-bg); border-radius: 16px; overflow: hidden; box-shadow: var(--card-shadow); border: 1px solid var(--border-color); display: flex; flex-direction: column; opacity: 0; transform: translateY(30px); transition: opacity 0.6s, transform 0.6s, box-shadow 0.3s; }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card:hover { transform: translateY(-5px) !important; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); border-color: var(--accent-color); }
+        .card-image-wrapper { position: relative; width: 100%; padding-top: 140%; overflow: hidden; background: var(--badge-bg); }
+        .card-image { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; }
+        .card:hover .card-image { transform: scale(1.05); }
+        .card-rating { position: absolute; top: 1rem; right: 1rem; background: var(--rating-bg); color: var(--rating-color); padding: 0.3rem 0.6rem; border-radius: 8px; font-weight: 700; font-family: 'Space Grotesk', sans-serif; display: flex; align-items: center; gap: 0.3rem; }
+        .card-rating svg { width: 14px; height: 14px; fill: currentColor; }
+        
+        .card-content { padding: 1.5rem; display: flex; flex-direction: column; flex-grow: 1; }
+        .card-title { font-size: 1.25rem; margin-bottom: 0.5rem; line-height: 1.3; }
+        .card-meta { display: flex; justify-content: space-between; color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 1rem; }
+        .card-category { background: var(--badge-bg); color: var(--badge-text); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 600; text-transform: uppercase; font-size: 0.75rem; }
+        .card-plot { font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 1.5rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; flex-grow: 1; transition: 0.3s; }
+        .card-plot.expanded { -webkit-line-clamp: 20; }
+        .btn-readmore { background: transparent; color: var(--accent-color); border: 1px solid var(--accent-color); padding: 0.6rem 1rem; border-radius: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer; text-align: center; transition: 0.3s; }
+        .btn-readmore:hover { background: var(--accent-color); color: white; }
+        
+        .loader-container { display: flex; justify-content: center; height: 40vh; color: var(--text-secondary); font-family: 'Space Grotesk', sans-serif; font-size: 1.2rem; }
+                
+        /* GRID DYNAMICS */
+        .grid[data-cols="2"] { grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+        .grid[data-cols="3"] { grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+        .grid[data-cols="4"] { grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+        .grid[data-cols="6"] { grid-template-columns: repeat(6, 1fr); gap: 1rem; }
+        .grid[data-cols="8"] { grid-template-columns: repeat(8, 1fr); gap: 0.5rem; }
+        .grid[data-cols="3"] .card-title, .grid[data-cols="4"] .card-title, .grid[data-cols="6"] .card-title, .grid[data-cols="8"] .card-title { font-size: 0.95rem; line-height: 1.2; }
+        .grid[data-cols="4"] .card-plot, .grid[data-cols="6"] .card-plot, .grid[data-cols="8"] .card-plot { display: none; }
+        .grid[data-cols="4"] .card-meta, .grid[data-cols="6"] .card-meta, .grid[data-cols="8"] .card-meta { flex-direction: column; gap: 0.2rem; align-items: flex-start; margin-bottom: 0; }
+        .grid[data-cols="4"] .card-content, .grid[data-cols="6"] .card-content, .grid[data-cols="8"] .card-content { padding: 0.8rem; flex-grow: 0; }
+        .grid[data-cols="6"] .card-rating, .grid[data-cols="8"] .card-rating { padding: 0.1rem 0.3rem; font-size: 0.7rem; top: 0.3rem; right: 0.3rem; }
+        .grid[data-cols="6"] .favorite-btn, .grid[data-cols="8"] .favorite-btn { width: 24px; height: 24px; top: 0.3rem; left: 0.3rem; }
+        .grid[data-cols="6"] .play-btn, .grid[data-cols="8"] .play-btn { width: 34px; height: 34px; }
+        
+        @media (max-width: 600px) { 
+            header { flex-direction: column; gap: 1rem; } 
+            .controls { justify-content: space-between; max-width: 100%; flex-wrap: wrap; }
+            .sort-select { flex-grow: 1; min-width: 48%; margin-bottom: 0.5rem; font-size: 0.85rem; padding: 0.5rem 0.8rem; }
+            .grid { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 1rem; }
+            .grid[data-cols="2"] { grid-template-columns: repeat(2, 1fr); gap: 0.8rem; }
+            .grid[data-cols="8"] { grid-template-columns: repeat(4, 1fr); gap: 0.4rem; } 
+            .card-content { padding: 0.5rem; }
+            .card-title { font-size: 0.8rem; margin-bottom: 0.2rem; line-height: 1.1; }
+            .card-plot { display: none; }
+            .card-meta { flex-direction: column; gap: 0.2rem; font-size: 0.6rem; margin-bottom: 0; align-items: flex-start; }
+            .card-rating { padding: 0.2rem 0.4rem; font-size: 0.7rem; top: 0.3rem; right: 0.3rem; }
+            .card-category { font-size: 0.55rem; padding: 0.1rem 0.3rem; }
+            .favorite-btn { width: 26px; height: 26px; top: 0.3rem; left: 0.3rem; }
+            .favorite-btn svg { width: 12px; height: 12px; }
+            .play-btn { display: none; }
+        }
+        .svg-moon { display: none; }
+        [data-theme="dark"] .svg-sun { display: none; }
+        [data-theme="dark"] .svg-moon { display: block; }
+
+        /* HERO SECTION */
+        .hero { position: relative; padding: 6rem 5% 4rem; display: flex; align-items: center; justify-content: center; overflow: hidden; border-bottom: 1px solid var(--border-color); min-height: 50vh; }
+        .hero-content { position: relative; z-index: 10; max-width: 800px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+        
+        .hero-badge { display: inline-block; padding: 0.4rem 1rem; border-radius: 99px; background: rgba(225, 29, 72, 0.1); color: var(--accent-color); font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 2px; margin-bottom: 1.5rem; text-transform: uppercase; border: 1px solid rgba(225, 29, 72, 0.2); animation: fadeInUp 0.8s ease forwards; }
+        
+        .hero-title { font-size: 4rem; font-weight: 700; line-height: 1.1; margin-bottom: 1.5rem; letter-spacing: -1px; animation: fadeInUp 0.8s ease forwards 0.2s; opacity: 0; text-wrap: balance; }
+        .hero-title .highlight { color: transparent; -webkit-text-stroke: 1px var(--accent-color); position: relative; }
+        .hero-title .highlight::after { content: "Bir Başyapıt"; position: absolute; left: 0; top: 0; color: var(--accent-color); width: 0%; overflow: hidden; animation: textReveal 1.5s cubic-bezier(0.77, 0, 0.175, 1) forwards 1s; white-space: nowrap; }
+        
+        .hero-subtitle { font-size: 1.2rem; color: var(--text-secondary); margin-bottom: 2.5rem; max-width: 600px; animation: fadeInUp 0.8s ease forwards 0.4s; opacity: 0; text-wrap: balance; }
+        
+        .hero-btn { background: var(--accent-color); color: white; border: none; padding: 1rem 2rem; border-radius: 99px; font-size: 1.1rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.8rem; transition: transform 0.3s, box-shadow 0.3s; animation: fadeInUp 0.8s ease forwards 0.6s; opacity: 0; text-decoration: none; }
+        .hero-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 20px -5px rgba(225, 29, 72, 0.4); }
+        .hero-btn svg { animation: bounce 2s infinite; }
+        
+        /* Animated Background Shapes */
+        .hero-graphics { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: hidden; }
+        .shape { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.4; animation: float 10s infinite ease-in-out alternate; }
+        .shape-1 { width: 300px; height: 300px; background: var(--accent-color); top: -10%; left: -5%; animation-delay: 0s; }
+        .shape-2 { width: 400px; height: 400px; background: #3b82f6; bottom: -20%; right: -10%; animation-delay: -3s; }
+        .shape-3 { width: 200px; height: 200px; background: #8b5cf6; top: 20%; right: 20%; animation-delay: -6s; }
+        
+        [data-theme="light"] .shape { opacity: 0.15; }
+        
+        @keyframes textReveal { 0% { width: 0%; } 100% { width: 100%; } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes float { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(30px, 20px) scale(1.1); } 100% { transform: translate(-20px, 40px) scale(0.9); } }
+        @keyframes bounce { 0%, 20%, 50%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-5px); } 60% { transform: translateY(-3px); } }
+        
+        @media (max-width: 768px) { .hero-title { font-size: 2.8rem; } .hero { padding: 4rem 5% 3rem; min-height: 40vh; } }
+
+        /* FOOTER */
+        footer { background: var(--header-bg); border-top: 1px solid var(--border-color); padding: 3rem 5%; margin-top: 4rem; text-align: center; color: var(--text-secondary); font-size: 0.95rem; }
+        .footer-brand { font-family: 'Space Grotesk', sans-serif; font-size: 1.5rem; font-weight: 700; color: var(--accent-color); margin-bottom: 1rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+        .footer-socials { display: flex; justify-content: center; gap: 1rem; margin: 1.5rem 0; }
+        .social-icon { width: 42px; height: 42px; border-radius: 50%; background: var(--badge-bg); color: var(--text-color); display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+        .social-icon:hover { background: var(--accent-color); color: white; transform: translateY(-4px); }
+        
+        /* SCROLL TO TOP */
+        #scrollTopBtn { position: fixed; bottom: 30px; right: 30px; width: 50px; height: 50px; border-radius: 50%; background: var(--accent-color); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 20px rgba(225,29,72,0.4); opacity: 0; visibility: hidden; transform: translateY(20px); transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); z-index: 1000; fill: currentColor; }
+        #scrollTopBtn.visible { opacity: 1; visibility: visible; transform: translateY(0); }
+        #scrollTopBtn:hover { transform: translateY(-5px); background: var(--accent-hover); box-shadow: 0 15px 25px rgba(225,29,72,0.5); }
+        
+        /* CARD HOVER PLAY EFFECT */
+        .card-image-wrapper { position: relative; width: 100%; padding-top: 140%; overflow: hidden; background: var(--badge-bg); }
+        .card-play-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.4s; z-index: 2; pointer-events: none; }
+        .card:hover .card-play-overlay { opacity: 1; }
+        .play-btn { width: 64px; height: 64px; background: rgba(225, 29, 72, 0.9); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; transform: scale(0.8) translateY(10px); transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 0 20px rgba(225,29,72,0.5); backdrop-filter: blur(4px); }
+        .card:hover .play-btn { transform: scale(1) translateY(0); }
+        .play-btn svg { width: 26px; height: 26px; fill: currentColor; margin-left: 4px; }
+        
+        /* EMPTY STATE */
+        .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 4rem 2rem; color: var(--text-secondary); width: 100%; grid-column: 1 / -1; }
+        .empty-state svg { width: 80px; height: 80px; opacity: 0.3; margin-bottom: 1.5rem; fill: currentColor; }
+        .empty-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.8rem; color: var(--text-color); margin-bottom: 0.5rem; }
+        .btn-clear { background: var(--badge-bg); color: var(--text-color); border: none; padding: 0.8rem 1.8rem; border-radius: 99px; font-weight: 600; cursor: pointer; margin-top: 1.5rem; transition: all 0.3s; font-family: 'Outfit', sans-serif; border: 1px solid var(--border-color); }
+        .btn-clear:hover { background: var(--accent-color); color: white; }
+        
+        /* ADVANCED SORT MENU */
+        .sort-select { padding: 0.6rem 1rem; border-radius: 99px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-color); font-family: 'Outfit', sans-serif; outline: none; cursor: pointer; appearance: none; -webkit-appearance: none; padding-right: 2.5rem; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; background-size: 16px; min-width: 150px; font-weight: 500; }
+        .sort-select:focus { border-color: var(--accent-color); }
+        
+        /* FAVORITES SYSTEM */
+        .favorite-btn { position: absolute; top: 1rem; left: 1rem; width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,0.5); color: white; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); z-index: 3; transition: all 0.3s; }
+        .favorite-btn:hover { transform: scale(1.1); background: rgba(0,0,0,0.8); }
+        .favorite-btn svg { width: 20px; height: 20px; fill: transparent; stroke: currentColor; stroke-width: 2; transition: all 0.3s; }
+        .favorite-btn.active svg { fill: var(--accent-color); stroke: var(--accent-color); transform: scale(1.1); animation: heartBurst 0.4s ease-out; }
+        @keyframes heartBurst { 0% { transform: scale(1); } 50% { transform: scale(1.4); } 100% { transform: scale(1.1); } }
+        
+        /* MOVIE MODAL */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 9999; display: flex; align-items: center; justify-content: center; opacity: 0; visibility: hidden; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); padding: 1rem; }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-content { background: var(--card-bg); width: 100%; max-width: 900px; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; transform: translateY(40px) scale(0.95); transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1); border: 1px solid var(--border-color); box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); position: relative; max-height: 90vh; }
+        .modal-overlay.active .modal-content { transform: translateY(0) scale(1); }
+        .modal-close { position: absolute; top: 1rem; right: 1rem; width: 40px; height: 40px; border-radius: 50%; background: rgba(0,0,0,0.3); color: white; border: none; font-size: 1.5rem; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 20; backdrop-filter: blur(4px); transition: 0.3s; }
+        .modal-close:hover { background: var(--accent-color); transform: rotate(90deg); }
+        .modal-body { display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: thin; }
+        @media (min-width: 768px) { .modal-body { flex-direction: row; overflow: hidden; } }
+        .modal-poster { width: 100%; height: 300px; object-fit: cover; }
+        @media (min-width: 768px) { .modal-poster { width: 40%; height: auto; max-height: 600px; } }
+        .modal-info { padding: 2.5rem; display: flex; flex-direction: column; width: 100%; overflow-y: auto; }
+        .modal-title { font-family: 'Space Grotesk', sans-serif; font-size: 2.2rem; font-weight: 700; line-height: 1.1; margin-bottom: 0.5rem; color: var(--text-color); }
+        .modal-meta { display: flex; gap: 1rem; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .modal-badge { padding: 0.3rem 0.8rem; border-radius: 99px; font-weight: 600; font-size: 0.8rem; font-family: 'Space Grotesk', sans-serif; background: var(--badge-bg); color: var(--badge-text); border: 1px solid var(--border-color); }
+        .modal-rating { background: var(--rating-bg); color: var(--rating-color); display: flex; align-items: center; gap: 0.4rem; border-radius: 8px; padding: 0.4rem 0.8rem; font-weight: 700; font-family: 'Space Grotesk', sans-serif; }
+        .modal-rating svg { width: 16px; height: 16px; fill: currentColor; }
+        .modal-plot { color: var(--text-secondary); font-size: 1.05rem; line-height: 1.7; margin-bottom: 2rem; flex-grow: 1; }
+        .modal-actions { display: flex; gap: 1rem; margin-top: auto; }
+        .btn-modal-primary { background: var(--accent-color); color: white; border: none; padding: 0.8rem 1.5rem; border-radius: 12px; font-weight: 600; font-size: 1rem; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; flex-grow: 1; justify-content: center; transition: 0.3s; }
+        .btn-modal-primary:hover { background: var(--accent-hover); transform: translateY(-2px); box-shadow: 0 10px 20px rgba(225,29,72,0.3); }
+        .btn-modal-secondary { background: var(--badge-bg); color: var(--text-color); border: 1px solid var(--border-color); padding: 0.8rem 1.5rem; border-radius: 12px; font-weight: 600; font-size: 1rem; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; justify-content: center; transition: 0.3s; }
+        .btn-modal-secondary:hover { background: var(--border-color); }
+        
+        .card-image-wrapper { cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="noise"></div>
+
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+                <line x1="7" y1="2" x2="7" y2="22"></line>
+                <line x1="17" y1="2" x2="17" y2="22"></line>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <line x1="2" y1="7" x2="7" y2="7"></line>
+                <line x1="2" y1="17" x2="7" y2="17"></line>
+                <line x1="17" y1="17" x2="22" y2="17"></line>
+                <line x1="17" y1="7" x2="22" y2="7"></line>
+            </svg>
+            Cinemology
+        </div>
+        <div class="controls">
+            <select id="gridSelect" class="sort-select" aria-label="Görünüm Boyutu">
+                <option value="auto">Görünüm: Araç</option>
+                <option value="2">2'li Kart</option>
+                <option value="3">3'lü Kart</option>
+                <option value="4">4'lü Kart</option>
+                <option value="6">6'lı Kart</option>
+                <option value="8">8'li Kart</option>
+            </select>
+            <select id="sortSelect" class="sort-select" aria-label="Sıralama">
+                <option value="rating-desc">En Yüksek Puan</option>
+                <option value="year-desc">En Yeni Yıl</option>
+                <option value="year-asc">En Eski Yıl</option>
+                <option value="title-asc">A'dan Z'ye</option>
+            </select>
+            <div class="search-container">
+                <svg class="search-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                <input type="text" id="searchInput" class="search-input" placeholder="Film adı veya konusu ara...">
+            </div>
+            <button class="theme-toggle" id="themeBtn" aria-label="Tema Değiştir">
+                <svg class="svg-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                <svg class="svg-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            </button>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="hero-content">
+            <div class="hero-badge">SİNEMA TARİHİNE YOLCULUK</div>
+            <h1 class="hero-title">Her Karede <span class="highlight">Bir Başyapıt</span></h1>
+            <p class="hero-subtitle">Tüm zamanların en yüksek puanlı, unutulmaz 60 hikayesini sizin için derledik. Aksiyondan drama, eşsiz bir sinema deneyimine hazır olun.</p>
+            <button class="hero-btn" onclick="document.getElementById('categoryFilters').scrollIntoView({behavior: 'smooth'})">
+                Keşfe Başla
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 13l5 5 5-5M7 6l5 5 5-5"/></svg>
+            </button>
+        </div>
+        <div class="hero-graphics">
+            <!-- Animated abstract shapes/gradients -->
+            <div class="shape shape-1"></div>
+            <div class="shape shape-2"></div>
+            <div class="shape shape-3"></div>
+        </div>
+    </section>
+
+    <div class="filters" id="categoryFilters"></div>
+
+    <main>
+        <div id="loader" class="loader-container">Filmler hazırlanıyor...</div>
+        <div class="grid" id="movieGrid"></div>
+        <div id="noResults" class="empty-state" style="display: none;">
+            <svg viewBox="0 0 24 24"><path d="M19 4h-3V2h-2v2h-4V2H8v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V8h14v12z"/><path d="M7 10h2v2H7zm0 4h2v2H7zm4-4h2v2h-2zm0 4h2v2h-2zm4-4h2v2h-2zm0 4h2v2h-2z"/></svg>
+            <h2 class="empty-title">Film Bulunamadı</h2>
+            <p>Aradığınız kriterlere uygun bir sonuç bulamadık. Lütfen farklı bir arama yapmayı deneyin.</p>
+            <button class="btn-clear" onclick="document.getElementById('searchInput').value=''; setCategory('Tümü');">Filtreleri Temizle</button>
+        </div>
+    </main>
+
+    <script id="data-script">
+        const chunk1 = [
+{id:1, title:"Beterböcek", year:"1988", poster:"https://tr.web.img4.acsta.net/img/d4/48/d4481811e63cfc424d5a54cacccdaa78.jpg", categories:["Komedi", "Fantastik"], plot:"Yakın zamanda ölen iki hayalet evlerindeki yeni sahipleri kovmak için bir biyo-şeytan çıkarıcı tutar.", score:8.5},
+{id:2, title:"Cotton Club", year:"1984", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMTU5ODAyNzA4OV5BMl5BanBnXkFtZTcwNzYwNTIzNA@@._V1_SX300.jpg", categories:["Suç", "Dram", "Müzik"], plot:"Efsanevi gece kulübünü ziyaret edenlerin ve yönetenlerin hikayesi caz müzik eşliğinde anlatılıyor.", score:7.8},
+{id:3, title:"Esaretin Bedeli", year:"1994", poster:"https://storage.evrimagaci.org/old/mi_media/9c9eb6d90a22398f690106b160fdb1fb.jpeg", categories:["Suç", "Dram"], plot:"Hapishanedeki iki adam, ortak erdemli eylemler aracılığıyla teselli bulur.", score:9.3},
+{id:4, title:"Timsah Dundee", year:"1986", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMTg0MTU1MTg4NF5BMl5BanBnXkFtZTgwMDgzNzYxMTE@._V1_SX300.jpg", categories:["Macera", "Komedi"], plot:"Amerikalı bir muhabir sıradışı bir timsah avcısını New York'a davet eder.", score:7.5},
+{id:5, title:"Operasyon Valkyrie", year:"2008", poster:"https://m.media-amazon.com/images/S/pv-target-images/2cf0c44e88c87f130038b01a10040d0f4231454ed28eb2b25b966a22cb5ee57f.jpg", categories:["Dram", "Tarih", "Gerilim"], plot:"İkinci Dünya Savaşı sırasında Hitler'e karşı düzenlenen suikast planının öyküsü.", score:7.6},
+{id:6, title:"Ratatouille", year:"2007", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMTMzODU0NTkxMF5BMl5BanBnXkFtZTcwMjQ4MzMzMw@@._V1_SX300.jpg", categories:["Animasyon", "Komedi", "Aile"], plot:"Yemek yapabilen bir fare, ünlü bir restoranda genç bir aşçıyla ittifak kurar.", score:8.3},
+{id:7, title:"Tanrıkent", year:"2002", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMjA4ODQ3ODkzNV5BMl5BanBnXkFtZTYwOTc4NDI3._V1_SX300.jpg", categories:["Suç", "Dram"], plot:"Rio de Janeiro'da iki çocuğun farklı yollara sürüklenen büyüme hikayesi.", score:8.8},
+{id:8, title:"Akıl Defteri", year:"2000", poster:"https://tr.web.img2.acsta.net/pictures/bzp/01/25744.jpg", categories:["Gizem", "Gerilim"], plot:"Kısa süreli hafıza kaybı yaşayan bir adam karısının katilini arar.", score:8.5},
+{id:9, title:"Can Dostum", year:"2011", poster:"https://tr.web.img4.acsta.net/medias/nmedia/18/89/54/33/20091279.jpg", categories:["Biyografi", "Komedi", "Dram"], plot:"Talihsiz bir kaza sonucu tekerlekli sandalyeye mahkum bir adam, kendine bakıcı olarak genç bir adamı işe alır.", score:8.6},
+{id:10, title:"Yıldız Tozu", year:"2007", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMjkyMTE1OTYwNF5BMl5BanBnXkFtZTcwMDIxODYzMw@@._V1_SX300.jpg", categories:["Macera", "Aile", "Fantastik"], plot:"Genç bir adam sevdiğine düşmüş bir yıldızı getirmek için söz verir.", score:7.7},
+{id:11, title:"Apocalypto", year:"2006", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BNTM1NjYyNTY5OV5BMl5BanBnXkFtZTcwMjgwNTMzMQ@@._V1_SX300.jpg", categories:["Aksiyon", "Macera", "Dram"], plot:"Maya krallığının çöküş döneminde bir adam karanlık kaderinden kaçmaya çalışır.", score:8.1},
+{id:12, title:"Taksi Şoförü", year:"1976", poster:"https://cdn.sinemalar.com/images/movie/613/poster/taksi-soforu-1673945604.jpg", categories:["Suç", "Dram"], plot:"Vietnam gazisi bir taksi şoförünün New York sokaklarındaki şiddetli yozlaşmaya tepkisi.", score:8.3},
+{id:13, title:"İhtiyarlara Yer Yok", year:"2007", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMjA5Njk3MjM4OV5BMl5BanBnXkFtZTcwMTc5MTE1MQ@@._V1_SX300.jpg", categories:["Suç", "Dram", "Gerilim"], plot:"Rio Grande yakınlarında bulunan uyuşturucu parası peşinde başlayan soluksuz bir kedi fare oyunu.", score:8.2},
+{id:14, title:"Gezegen 51", year:"2009", poster:"https://tr.web.img4.acsta.net/r_1280_720/medias/nmedia/18/68/37/00/19214494.jpg", categories:["Animasyon", "Macera", "Komedi"], plot:"Bir astronot medeniyet içeren yabancı bir gezegene iniş yapar.", score:7.1},
+{id:15, title:"Tetikçiler", year:"2012", poster:"https://tr.web.img3.acsta.net/medias/nmedia/18/91/64/25/20258301.jpg", categories:["Aksiyon", "Suç", "Dram"], plot:"Zaman yolculuğunun yasa dışı olduğu bir dünyada, bir kiralık katil kendi yaşlı haliyle karşılaşır.", score:7.6},
+{id:16, title:"Ölü Gelin", year:"2005", poster:"https://tr.web.img3.acsta.net/pictures/bzp/01/56718.jpg", categories:["Animasyon", "Dram", "Aile"], plot:"Utangaç bir damat adayının düğün yemini provası sırasında ölü kızı diriltmesiyle başlayan macera.", score:7.4},
+{id:17, title:"Üçüncü Adam", year:"1949", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMjMwNzMzMTQ0Ml5BMl5BanBnXkFtZTgwNjExMzUwNjE@._V1_SX300.jpg", categories:["Kara Film", "Gizem", "Gerilim"], plot:"Savaş sonrası Viyana'da eski bir arkadaşının gizemli ölümünü soruşturan yazarın öyküsü.", score:8.2},
+{id:18, title:"Kumsal", year:"2000", poster:"https://resizing.flixster.com/-XZAfHZM39UwaGJIFWKAE8fS0ak=/v3/t/assets/p23075_p_v8_ah.jpg", categories:["Macera", "Dram", "Romantik"], plot:"Tayland'da genç bir maceraperest gizli kalmış cennet gibi bir kumsal arayışına çıkar.", score:7.3},
+{id:19, title:"Yaralı Yüz", year:"1983", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMjAzOTM4MzEwNl5BMl5BanBnXkFtZTgwMzU1OTc1MDE@._V1_SX300.jpg", categories:["Suç", "Dram"], plot:"Acımasız Kübalı bir göçmenin ABD'deki suç dünyasında yükselişi ve ihtirası.", score:8.3},
+{id:20, title:"Sid ve Nancy", year:"1986", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMjExNjA5NzY4M15BMl5BanBnXkFtZTcwNjQ2NzI5NA@@._V1_SX300.jpg", categories:["Biyografi", "Dram", "Müzik"], plot:"Punk rock grubu Sex Pistols basçısı Sid Vicious ve kız arkadaşı Nancy Spungen'ın ölümcül hayatı.", score:7.5},
+{id:21, title:"Siyah Kuğu", year:"2010", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BNzY2NzI4OTE5MF5BMl5BanBnXkFtZTcwMjMyNDY4Mw@@._V1_SX300.jpg", categories:["Dram", "Gerilim"], plot:"Kuğu Gölü balesinde başrolü alan başarılı bir balerinin deliliğe doğru savruluşu.", score:8.0},
+{id:22, title:"Başlangıç", year:"2010", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMjAxMzY3NjcxNF5BMl5BanBnXkFtZTcwNTI5OTM0Mw@@._V1_SX300.jpg", categories:["Aksiyon", "Macera", "Bilim Kurgu"], plot:"Dream-sharing teknolojisiyle rüyalara giren bir hırsızın bir fikri dikme mücadelesi.", score:8.8},
+{id:23, title:"Avcı", year:"1978", poster:"https://turkcealtyazi.org/images/poster/0077416.jpg", categories:["Dram", "Savaş"], plot:"Vietnam savaşının Amerika'daki küçük bir kasaba sakinlerinin üzerindeki yıkıcı etkileri.", score:8.2},
+{id:24, title:"Amy'nin İzinde", year:"1997", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BZDM3MTg2MGUtZDM0MC00NzMwLWE5NjItOWFjNjA2M2I4YzgxXkEyXkFqcGdeQXVyMTQxNzMzNDI@._V1_SX300.jpg", categories:["Komedi", "Dram", "Romantik"], plot:"İki bağımsız çizgi roman çizerinin eşcinsel bir kadına aşık olduktan sonra değişen hayatları.", score:7.6},
+{id:25, title:"Zincirsiz", year:"2012", poster:"https://cdn.sinemalar.com/images/movie/201164/poster/zincirsiz-1660922206.jpg", categories:["Dram", "Kovboy"], plot:"Azat edilmiş bir köle, Alman ödül avcısı yardımıyla karısını acımasız bir plantasyon sahibinden kurtarır.", score:8.5},
+{id:26, title:"Kuzuların Sessizliği", year:"1991", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMTQ2NzkzMDI4OF5BMl5BanBnXkFtZTcwMDA0NzE1NA@@._V1_SX300.jpg", categories:["Suç", "Dram", "Gerilim"], plot:"Genç bir FBI ajanı akıl hastanesindeki başka bir katilden yardım almak zorunda kalır.", score:8.6},
+{id:27, title:"Amerikan Güzeli", year:"1999", poster:"https://tr.web.img2.acsta.net/pictures/bzp/01/21946.jpg", categories:["Dram", "Romantik"], plot:"Orta yaş bunalımındaki banliyö babasının kızının en yakın arkadaşına hissettiği tehlikeli tutku.", score:8.4},
+{id:28, title:"Kapışma", year:"2000", poster:"https://tr.web.img4.acsta.net/pictures/bzp/01/26251.jpg", categories:["Komedi", "Suç"], plot:"Boks organizatörleri ve acemi soyguncuların Londra yeraltı dünyasındaki komik çatışması.", score:8.3},
+{id:29, title:"Geceyarısı Ekspresi", year:"1978", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMTQyMDA5MzkyOF5BMl5BanBnXkFtZTgwOTYwNTcxMTE@._V1_SX300.jpg", categories:["Suç", "Dram", "Gerilim"], plot:"Amerikalı bir öğrencinin hapishaneden kaçış mücadelesi.", score:7.7},
+{id:30, title:"Ucuz Roman", year:"1994", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMTkxMTA5OTAzMl5BMl5BanBnXkFtZTgwNjA5MDc3NjE@._V1_SX300.jpg", categories:["Suç", "Dram"], plot:"Kiralık katiller ve suç dünyasının enteresan figürlerinin iç içe geçmiş absürt öyküleri.", score:8.9}
+        ];
+        const chunk2 = [
+{id:31, title:"Ateşten Kalbe, Akıldan Dumana", year:"1998", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMTAyN2JmZmEtNjAyMy00NzYwLThmY2MtYWQ3OGNhNjExMmM4XkEyXkFqcGdeQXVyNDk3NzU2MTQ@._V1_SX300.jpg", categories:["Komedi", "Suç"], plot:"Bozulan bir kart oyunu sonucu dört arkadaş, tefeciler ve gangsterlerle beklenmedik bir zincirleme olaya karışır.", score:8.2},
+{id:32, title:"Şanslı Slevin", year:"2006", poster:"https://tr.web.img4.acsta.net/pictures/bzp/01/57952.jpg", categories:["Suç", "Dram", "Gizem"], plot:"Yanlış anlaşılma sonucu iki güçlü mafya patronunun arasındaki savaşın tam ortasına düşen bir adamın hikayesi.", score:7.7},
+{id:33, title:"Arka Pencere", year:"1954", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BNGUxYWM3M2MtMGM3Mi00ZmRiLWE0NGQtZjE5ODI2OTJhNTU0XkEyXkFqcGdeQXVyMTQxNzMzNDI@._V1_SX300.jpg", categories:["Gizem", "Gerilim"], plot:"Tekerlekli sandalyeye mahkum bir fotoğrafçı karşı apartmandaki komşusunun cinayet işlediğine inanır.", score:8.5},
+{id:35, title:"Zindan Adası", year:"2010", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMTMxMTIyNzMxMV5BMl5BanBnXkFtZTcwOTc4OTI3Mg@@._V1_SX300.jpg", categories:["Gizem", "Gerilim"], plot:"U.S. Marshal ajanının, akıl hastanesinden kaybolan bir hastayı bulmak üzere gittiği adada yaşadığı akıl almaz olaylar.", score:8.2},
+{id:36, title:"Rezervuar Köpekleri", year:"1992", poster:"https://tr.web.img2.acsta.net/pictures/bzp/01/7524.jpg", categories:["Suç", "Dram", "Gerilim"], plot:"Basit bir mücevher soygunu ters giden soyguncuların aralarındaki polisi bulma çabası.", score:8.3},
+{id:37, title:"Cinnet", year:"1980", poster:"https://upload.wikimedia.org/wikipedia/tr/7/72/Shining.jpg", categories:["Dram", "Korku"], plot:"Kışın izole edilmiş bir otele yerleşen ailenin, kötücül güçlerin babayı şiddete sürüklemesiyle yaşadığı terör.", score:8.4},
+{id:38, title:"Paris'te Gece Yarısı", year:"2011", poster:"https://macerakitabim.com/wp-content/uploads/2017/08/midnight.jpeg", categories:["Komedi", "Fantastik", "Romantik"], plot:"Paris seyahatinde eski günlere özlem duyan bir senaristin her gece yarısı 1920'lere mistik yolculuğu.", score:7.7},
+{id:39, title:"Sefiller", year:"2012", poster:"https://tr.web.img4.acsta.net/medias/nmedia/18/91/00/86/20488233.jpg", categories:["Dram", "Müzikal", "Romantik"], plot:"19. yüzyıl Fransa'sında Jean Valjean'ın acımasız bir polisten kaçarken aynı zamanda masum bir kızı korumaya çalışması.", score:7.5},
+{id:40, title:"Los Angeles Sırları", year:"1997", poster:"https://img-s3.onedio.com/id-699f1e5a22779411190a44b2/rev-0/w-620/f-jpg/s-a5333690142059af878377541b3fa2733d0f5f90.jpg", categories:["Suç", "Dram", "Gizem"], plot:"1950'ler Los Angeles'ında yolsuzluğun izini süren tarzları farklı üç polisin cinayet araştırması.", score:8.2},
+{id:41, title:"Kazanma Sanatı", year:"2011", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMjAxOTU3Mzc1M15BMl5BanBnXkFtZTcwMzk1ODUzNg@@._V1_SX300.jpg", categories:["Biyografi", "Dram", "Spor"], plot:"Bir beyzbol takımı yöneticisinin sınırlı bütçeyle bilgisayar analizlerine dayalı takım kurma mücadelesi.", score:7.6},
+{id:42, title:"Felekten Bir Gece", year:"2009", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMTU1MDA1MTYwMF5BMl5BanBnXkFtZTcwMDcxMzA1Mg@@._V1_SX300.jpg", categories:["Komedi"], plot:"Las Vegas'taki bekarlığa veda partisinden uyanan üç arkadaşın bir önceki geceyi hatırlamayarak damadı arama macerası.", score:7.7},
+{id:43, title:"Muhteşem Güzellik", year:"2013", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMTQ0ODg1OTQ2Nl5BMl5BanBnXkFtZTgwNTc2MDY1MDE@._V1_SX300.jpg", categories:["Dram"], plot:"Roma gece hayatının zevklerini tatmış Jep Gambardella'nın 65 yaşında geçmişine ve çevresindeki güzelliklere yeniden bakışı.", score:7.7},
+{id:44, title:"Gran Torino", year:"2008", poster:"https://resizing.flixster.com/-XZAfHZM39UwaGJIFWKAE8fS0ak=/v3/t/assets/p183329_p_v8_ab.jpg", categories:["Dram"], plot:"Huysuz bir savaş gazişin, değerli arabasını çalmaya çalışan genç bir komşusunu ıslah etme hikayesi.", score:8.1},
+{id:45, title:"Mary ve Max", year:"2009", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMTQ1NDIyNTA1Nl5BMl5BanBnXkFtZTcwMjc2Njk3OA@@._V1_SX300.jpg", categories:["Animasyon", "Komedi", "Dram"], plot:"Avustralya'da yalnız bir kız çocuğu ile New York'ta yaşayan obez bir yetişkinin mektup arkadaşlığı.", score:8.1},
+{id:46, title:"Uçuş", year:"2012", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMTUxMjI1OTMxNl5BMl5BanBnXkFtZTcwNjc3NTY1OA@@._V1_SX300.jpg", categories:["Dram", "Gerilim"], plot:"Olası bir felakette uçağı kurtaran kahraman bir pilotun, arka planda yatan karanlık sorunlarının yüzeye çıkması.", score:7.3},
+{id:47, title:"Guguk Kuşu", year:"1975", poster:"https://resizing.flixster.com/-XZAfHZM39UwaGJIFWKAE8fS0ak=/v3/t/assets/p7289_p_v8_aa.jpg", categories:["Dram"], plot:"Bir hastaneye yatan mahkumun baskıcı hemşireye başkaldırması ve diğer hastaları yüreklendirmesi.", score:8.7},
+{id:48, title:"Bir Rüya İçin Ağıt", year:"2000", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMTkzODMzODYwOF5BMl5BanBnXkFtZTcwODM2NjA2NQ@@._V1_SX300.jpg", categories:["Dram"], plot:"Farklı bağımlılıklara sahip dört kişinin hayatlarının yavaşça tamamen kontrolden çıkarak paramparça olması.", score:8.3},
+{id:49, title:"Truman Show", year:"1998", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMDIzODcyY2EtMmY2MC00ZWVlLTgwMzAtMjQwOWUyNmJjNTYyXkEyXkFqcGdeQXVyNDk3NzU2MTQ@._V1_SX300.jpg", categories:["Komedi", "Dram", "Bilim Kurgu"], plot:"Sıradan bir adamın, dünyasının tamamen sahte bir televizyon şovundan ibaret olduğunu keşfetmesi.", score:8.2},
+{id:50, title:"Artist", year:"2011", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMzk0NzQxMTM0OV5BMl5BanBnXkFtZTcwMzU4MDYyNQ@@._V1_SX300.jpg", categories:["Komedi", "Dram", "Romantik"], plot:"Sessiz sinemanın son döneminde meşhur bir aktörle yetenekli bir dansçının kesişen aşk ve kariyer yolları.", score:7.9},
+{id:51, title:"Forrest Gump", year:"1994", poster:"https://static0.srcdn.com/wordpress/wp-content/uploads/2025/06/01138145_poster_w780.jpg", categories:["Komedi", "Dram"], plot:"Düşük zekalı ama altın kalpli Forrest Gump'ın Amerikan tarihinde istemeden değiştirdiği sayısız mihenk taşı olay.", score:8.8},
+{id:52, title:"Hobbit: Smaug'un Çorak Toprakları", year:"2013", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMzU0NDY0NDEzNV5BMl5BanBnXkFtZTgwOTIxNDU1MDE@._V1_SX300.jpg", categories:["Macera", "Fantastik"], plot:"Bilbo Baggins, Gandalf ve cüce kafilesinin devasa ejderha Smaug'a karşı vatanlarını geri alma mücadelesi.", score:7.8},
+{id:53, title:"Barselona, Barselona", year:"2008", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMTU2NDQ4MTg2MV5BMl5BanBnXkFtZTcwNDUzNjU3MQ@@._V1_SX300.jpg", categories:["Dram", "Romantik"], plot:"İspanya'da tatilde olan iki yakın kız arkadaşın aynı ressama aşık olmaları ve eski eşinin ortama dahil olması.", score:7.1},
+{id:54, title:"Milyoner", year:"2008", poster:"https://image.tmdb.org/t/p/original/kUWM6uZXAf5oodgCOQcpnoLXFIc.jpg", categories:["Dram", "Romantik"], plot:"Mumbaili genç bir çocuğun 'Kim Milyoner Olmak İster' yarışmasında hile yapmakla suçlanması sonucu anlattığı hayatı.", score:8.0},
+{id:55, title:"Bir Konuşabilse", year:"2003", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMTI2NDI5ODk4N15BMl5BanBnXkFtZTYwMTI3NTE3._V1_SX300.jpg", categories:["Dram"], plot:"Tokyo'da yolları kesişen yaşlanan bir Amerikalı aktör ile ilgisiz bir genç kadının beklenmedik dostluğu.", score:7.7},
+{id:56, title:"Maç Sayısı", year:"2005", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMTMzNzY4MzE5NF5BMl5BanBnXkFtZTcwMzQ1MDMzMQ@@._V1_SX300.jpg", categories:["Dram", "Romantik", "Gerilim"], plot:"Profesyonel bir tenisçinin hırslı tutkusu ve şans kavramıyla hayatını riske attığı romantik sarmalı.", score:7.6},
+{id:57, title:"Sapık", year:"1960", poster:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Psycho_%281960%29_theatrical_poster.jpg/960px-Psycho_%281960%29_theatrical_poster.jpg", categories:["Korku", "Gizem", "Gerilim"], plot:"Patronundan para çalan ve annesinin kontrolündeki karanlık bir gencin işlettiği otele kaçan genç bir kadının hazin sonu.", score:8.5},
+{id:58, title:"Gizli Teşkilat", year:"1959", poster:"https://image.tmdb.org/t/p/w500/l2F4kSfKEd88ycRqIltygc63H5X.jpg", categories:["Aksiyon", "Macera", "Suç"], plot:"Yabancı casuslar ajan zannedilen şanssız bir reklamcının hayatından amansızca kaçış mücadelesi.", score:8.3},
+{id:59, title:"Madagaskar 2", year:"2008", poster:"https://images-na.ssl-images-amazon.com/images/M/MV5BMjExMDA4NDcwMl5BMl5BanBnXkFtZTcwODAxNTQ3MQ@@._V1_SX300.jpg", categories:["Animasyon", "Aksiyon", "Macera"], plot:"Ayrı düşen şehirli hayvanların kazara Afrika yaban hayatıyla ilk yakın temasları ve kimlik arayışları.", score:6.6},
+{id:60, title:"Çılgın Hırsız 2", year:"2013", poster:"https://tr.web.img2.acsta.net/pictures/210/265/21026572_20130812190305749.jpg", categories:["Animasyon", "Macera", "Komedi"], plot:"Eski kötü adam yepyeni ve esrarengiz bir düşmanı durdurmak için minyonları ile harekete geçer.", score:7.3}
+        ];
+        
+        window.allMoviesData = [...chunk1, ...chunk2];
+        
+        // Metadata Injection
+        const metaMap = {
+            1: ["Tim Burton", "Michael Keaton, Winona Ryder"],
+            2: ["Francis Ford Coppola", "Richard Gere, Gregory Hines"],
+            3: ["Frank Darabont", "Tim Robbins, Morgan Freeman"],
+            4: ["Peter Faiman", "Paul Hogan, Linda Kozlowski"],
+            5: ["Bryan Singer", "Tom Cruise, Bill Nighy"],
+            6: ["Brad Bird", "Patton Oswalt, Ian Holm"],
+            7: ["Fernando Meirelles", "Alexandre Rodrigues, L. Firmino"],
+            8: ["Christopher Nolan", "Guy Pearce, Carrie-Anne Moss"],
+            9: ["O. Nakache, É. Toledano", "François Cluzet, Omar Sy"],
+            10: ["Matthew Vaughn", "Charlie Cox, Claire Danes"],
+            11: ["Mel Gibson", "Gerardo Taracena, Raoul Max Trujillo"],
+            12: ["Martin Scorsese", "Robert De Niro, Jodie Foster"],
+            13: ["Ethan Coen, Joel Coen", "Tommy Lee Jones, Javier Bardem"],
+            14: ["Jorge Blanco", "Dwayne Johnson, Seann W. Scott"],
+            15: ["Rian Johnson", "J. Gordon-Levitt, Bruce Willis"],
+            16: ["Tim Burton", "Johnny Depp, Helena Bonham Carter"],
+            17: ["Carol Reed", "Orson Welles, Joseph Cotten"],
+            18: ["Danny Boyle", "Leonardo DiCaprio, Tilda Swinton"],
+            19: ["Brian De Palma", "Al Pacino, Michelle Pfeiffer"],
+            20: ["Alex Cox", "Gary Oldman, Chloe Webb"],
+            21: ["Darren Aronofsky", "Natalie Portman, Mila Kunis"],
+            22: ["Christopher Nolan", "Leonardo DiCaprio, J. Gordon-Levitt"],
+            23: ["Michael Cimino", "Robert De Niro, Christopher Walken"],
+            24: ["Kevin Smith", "Ben Affleck, Joey Lauren Adams"],
+            25: ["Quentin Tarantino", "Jamie Foxx, Christoph Waltz"],
+            26: ["Jonathan Demme", "Jodie Foster, Anthony Hopkins"],
+            27: ["Sam Mendes", "Kevin Spacey, Annette Bening"],
+            28: ["Guy Ritchie", "Jason Statham, Brad Pitt"],
+            29: ["Alan Parker", "Brad Davis, Irene Miracle"],
+            30: ["Quentin Tarantino", "John Travolta, Uma Thurman"],
+            31: ["Guy Ritchie", "Jason Flemyng, Dexter Fletcher"],
+            32: ["Paul McGuigan", "Josh Hartnett, Ben Kingsley"],
+            33: ["Alfred Hitchcock", "James Stewart, Grace Kelly"],
+            35: ["Martin Scorsese", "Leonardo DiCaprio, Mark Ruffalo"],
+            36: ["Quentin Tarantino", "Harvey Keitel, Tim Roth"],
+            37: ["Stanley Kubrick", "Jack Nicholson, Shelley Duvall"],
+            38: ["Woody Allen", "Owen Wilson, Rachel McAdams"],
+            39: ["Tom Hooper", "Hugh Jackman, Russell Crowe"],
+            40: ["Curtis Hanson", "Kevin Spacey, Russell Crowe"],
+            41: ["Bennett Miller", "Brad Pitt, Robin Wright"],
+            42: ["Todd Phillips", "Bradley Cooper, Ed Helms"],
+            43: ["Paolo Sorrentino", "Toni Servillo, Carlo Verdone"],
+            44: ["Clint Eastwood", "Clint Eastwood, Bee Vang"],
+            45: ["Adam Elliot", "Toni Collette, P. Seymour Hoffman"],
+            46: ["Robert Zemeckis", "Denzel Washington, Don Cheadle"],
+            47: ["Miloš Forman", "Jack Nicholson, Louise Fletcher"],
+            48: ["Darren Aronofsky", "Jared Leto, Jennifer Connelly"],
+            49: ["Peter Weir", "Jim Carrey, Ed Harris"],
+            50: ["Michel Hazanavicius", "Jean Dujardin, Bérénice Bejo"],
+            51: ["Robert Zemeckis", "Tom Hanks, Robin Wright"],
+            52: ["Peter Jackson", "Ian McKellen, Martin Freeman"],
+            53: ["Woody Allen", "Rebecca Hall, Scarlett Johansson"],
+            54: ["Danny Boyle", "Dev Patel, Freida Pinto"],
+            55: ["Sofia Coppola", "Bill Murray, Scarlett Johansson"],
+            56: ["Woody Allen", "J. Rhys Meyers, Scarlett Johansson"],
+            57: ["Alfred Hitchcock", "Anthony Perkins, Janet Leigh"],
+            58: ["Alfred Hitchcock", "Cary Grant, Eva Marie Saint"],
+            59: ["Eric Darnell", "Ben Stiller, Chris Rock"],
+            60: ["Pierre Coffin", "Steve Carell, Kristen Wiig"]
+        };
+        window.allMoviesData.forEach(m => {
+            if(metaMap[m.id]) {
+                m.director = metaMap[m.id][0];
+                m.cast = metaMap[m.id][1];
+            } else {
+                m.director = "Bilinmiyor";
+                m.cast = "Bilinmiyor";
+            }
+        });
+
+        let allMovies = window.allMoviesData || [];
+        let filteredMovies = [...allMovies];
+        let activeCategory = 'Tümü';
+
+        const movieGrid = document.getElementById('movieGrid');
+        const categoryFilters = document.getElementById('categoryFilters');
+        const searchInput = document.getElementById('searchInput');
+        const themeBtn = document.getElementById('themeBtn');
+        const loader = document.getElementById('loader');
+        const noResults = document.getElementById('noResults');
+
+        themeBtn.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            document.documentElement.setAttribute('data-theme', currentTheme === 'dark' ? 'light' : 'dark');
+        });
+
+        const observerOptions = { root: null, rootMargin: '0px', threshold: 0.1 };
+        const cardObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+
+        let favorites = JSON.parse(localStorage.getItem('cineFavorites')) || [];
+
+        function buildCategories() {
+            const categories = new Set();
+            allMovies.forEach(m => m.categories.forEach(c => categories.add(c)));
+            const catArr = ['Tümü', 'Favorilerim', ...Array.from(categories).sort()];
+            categoryFilters.innerHTML = catArr.map(cat => 
+                `<button class="filter-btn ${cat === activeCategory ? 'active' : ''}" onclick="setCategory('${cat}')">${cat}</button>`
+            ).join('');
+        }
+
+        function setCategory(cat) {
+            activeCategory = cat;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.toggle('active', btn.innerText === cat));
+            applyFilters();
+        }
+        
+        window.toggleFavorite = function(e, id) {
+            e.stopPropagation(); // prevent modal check
+            const index = favorites.indexOf(id);
+            if (index > -1) favorites.splice(index, 1);
+            else favorites.push(id);
+            localStorage.setItem('cineFavorites', JSON.stringify(favorites));
+            
+            const btn = e.currentTarget;
+            btn.classList.toggle('active');
+            
+            if (activeCategory === 'Favorilerim') applyFilters(); // refresh instantly
+        };
+        
+        window.openModal = function(id) {
+            const m = allMovies.find(m => m.id === id);
+            if (!m) return;
+            const primaryCategory = m.categories[0];
+            const isFav = favorites.includes(m.id);
+            
+            const modalHTML = `
+                <button class="modal-close" onclick="closeModal()" aria-label="Kapat">&times;</button>
+                <div class="modal-body">
+                    <img src="${m.poster}" class="modal-poster" alt="${m.title}" onerror="this.src='https://via.placeholder.com/600x900/1e293b/94a3b8?text=Afiş+Yok'">
+                    <div class="modal-info">
+                        <h2 class="modal-title">${m.title}</h2>
+                        <div class="modal-meta" style="margin-bottom: 0.8rem;">
+                            <span class="modal-rating"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>${m.score}</span>
+                            <span class="modal-badge">${m.year}</span>
+                            <span class="modal-badge">${primaryCategory}</span>
+                        </div>
+                        <div style="font-size:0.95rem; color:var(--text-secondary); margin-bottom:1.5rem; line-height:1.6;">
+                            <strong style="color:var(--text-color);">Yönetmen:</strong> ${m.director}<br>
+                            <strong style="color:var(--text-color);">Oyuncular:</strong> ${m.cast}
+                        </div>
+                        <p class="modal-plot">${m.plot}</p>
+                        <div class="modal-actions">
+                            <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(m.title + ' ' + m.year + ' fragman')}" target="_blank" class="btn-modal-primary" style="text-decoration: none;">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Fragmanı İzle
+                            </a>
+                            <button class="btn-modal-secondary ${isFav ? 'active' : ''}" onclick="toggleFavorite(event, ${m.id}); this.classList.toggle('active');" style="${isFav ? 'color: var(--accent-color); border-color: var(--accent-color);' : ''}">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('modalContent').innerHTML = modalHTML;
+            const overlay = document.getElementById('movieModal');
+            overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        };
+
+        window.closeModal = function() {
+            document.getElementById('movieModal').classList.remove('active');
+            document.body.style.overflow = 'auto';
+            if (activeCategory === 'Favorilerim') applyFilters();
+        };
+
+        window.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeModal(); });
+        const modalOverlayNode = document.getElementById('movieModal');
+        if(modalOverlayNode) {
+            modalOverlayNode.addEventListener('click', (e) => {
+                if(e.target === modalOverlayNode) closeModal();
+            });
+        }
+
+        function renderMovies() {
+            movieGrid.innerHTML = '';
+            if (filteredMovies.length === 0) {
+                noResults.style.display = 'flex';
+                return;
+            }
+            noResults.style.display = 'none';
+
+            filteredMovies.forEach((m, index) => {
+                const primaryCategory = m.categories[0];
+                const isFav = favorites.includes(m.id);
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.style.transitionDelay = `${(index % 10) * 50}ms`;
+                card.onclick = () => openModal(m.id);
+                
+                card.innerHTML = `
+                    <div class="card-image-wrapper">
+                        <button class="favorite-btn ${isFav ? 'active' : ''}" onclick="toggleFavorite(event, ${m.id})" aria-label="Favoriye Ekle">
+                            <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                        </button>
+                        <img src="${m.poster}" class="card-image" alt="${m.title}" onerror="this.src='https://via.placeholder.com/300x450/1e293b/94a3b8?text=Afiş+Yok'">
+                        <div class="card-play-overlay">
+                            <div class="play-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+                        </div>
+                        <div class="card-rating"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>${m.score}</div>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">${m.title}</h3>
+                        <div class="card-meta">
+                            <span>${m.year}</span><span class="card-category">${primaryCategory}</span>
+                        </div>
+                    </div>
+                `;
+                movieGrid.appendChild(card);
+                cardObserver.observe(card);
+            });
+        }
+
+        function applyFilters() {
+            const q = searchInput.value.toLowerCase().trim();
+            const sortVal = document.getElementById('sortSelect').value;
+            
+            // Filter
+            filteredMovies = allMovies.filter(m => {
+                let matchCategory = true;
+                if (activeCategory === 'Favorilerim') {
+                    matchCategory = favorites.includes(m.id);
+                } else if (activeCategory !== 'Tümü') {
+                    matchCategory = m.categories.includes(activeCategory);
+                }
+                const matchSearch = m.title.toLowerCase().includes(q) || m.plot.toLowerCase().includes(q);
+                return matchCategory && matchSearch;
+            });
+            
+            // Sort
+            filteredMovies.sort((a, b) => {
+                if (sortVal === 'rating-desc') return b.score - a.score;
+                if (sortVal === 'year-desc') return parseInt(b.year) - parseInt(a.year);
+                if (sortVal === 'year-asc') return parseInt(a.year) - parseInt(b.year);
+                if (sortVal === 'title-asc') return a.title.localeCompare(b.title, 'tr');
+                return 0;
+            });
+            
+            renderMovies();
+        }
+
+        searchInput.addEventListener('input', applyFilters);
+        document.getElementById('sortSelect').addEventListener('change', applyFilters);
+        
+        document.getElementById('gridSelect').addEventListener('change', (e) => {
+            const val = e.target.value;
+            const grid = document.getElementById('movieGrid');
+            if (val === 'auto') {
+                grid.removeAttribute('data-cols');
+            } else {
+                grid.setAttribute('data-cols', val);
+            }
+        });
+
+        function initApp() {
+            if (allMovies.length > 0) {
+                loader.style.display = 'none';
+                buildCategories();
+                renderMovies();
+            } else {
+                loader.innerText = "Veriler yüklenirken bir kata oluştu.";
+            }
+        }
+        
+        // Use timeout to let injection load
+        setTimeout(initApp, 100);
+        const scrollTopBtn = document.getElementById('scrollTopBtn');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 500) scrollTopBtn.classList.add('visible');
+            else scrollTopBtn.classList.remove('visible');
+        });
+        scrollTopBtn.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    </script>
+    
+    <div id="movieModal" class="modal-overlay">
+        <div class="modal-content" id="modalContent">
+            <!-- JS generates content here -->
+        </div>
+    </div>
+    
+    <footer>
+        <div class="footer-brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg>
+            Cinemology
+        </div>
+        <p>En iyi filmler, en eşsiz deneyim.</p>
+        <div class="footer-socials">
+            <a href="#" class="social-icon" aria-label="Twitter"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z"/></svg></a>
+            <a href="#" class="social-icon" aria-label="Instagram"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg></a>
+        </div>
+        <p>© 2026 Cinemology. Tüm Hakları Saklıdır.</p>
+    </footer>
+
+    <button id="scrollTopBtn" aria-label="Yukarı Çık">
+        <svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 4l-8 8h6v8h4v-8h6z"/></svg>
+    </button>
+</body>
+</html>
